@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Join {{ club.name }} · ChapterChat{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container narrow">
+        <div class="form-card center">
+            <p class="eyebrow">You've been invited</p>
+            <h1>{{ club.name }}</h1>
+            {% if club.description %}
+                <p class="muted">{{ club.description }}</p>
+            {% endif %}
+            <p class="muted">
+                Started by {{ club.created_by.username }} ·
+                {{ club.members|length }} {{ "member" if club.members|length == 1 else "members" }}
+            </p>
+
+            <form method="POST" action="{{ url_for('clubs.join_club', code=club.invite_code) }}">
+                <div class="form-actions join-actions">
+                    <button type="submit" class="btn">Join club</button>
+                    <a href="{{ url_for('main.index') }}" class="btn btn-outline">No thanks</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

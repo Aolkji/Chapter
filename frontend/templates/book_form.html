@@ -7,12 +7,13 @@
 {% block content %}
 <section class="section">
     <div class="container narrow">
-        <a href="{{ url_for('books.book_detail', book_id=book.id) if is_edit else url_for('main.index') }}" class="back-link">← Back</a>
+        <a href="{{ url_for('books.book_detail', book_id=book.id) if is_edit else url_for('clubs.club_detail', club_id=club.id) }}" class="back-link">← Back</a>
 
         <h1>{{ "Edit book" if is_edit else "Add a book" }}</h1>
+        <p class="muted">{{ club.name }}</p>
 
         <form method="POST"
-              action="{{ url_for('books.edit_book', book_id=book.id) if is_edit else url_for('books.add_book') }}"
+              action="{{ url_for('books.edit_book', book_id=book.id) if is_edit else url_for('books.add_book', club_id=club.id) }}"
               class="form-card">
 
             <label for="title">Title <span class="required">*</span></label>
@@ -29,7 +30,7 @@
 
             <div class="form-actions">
                 <button type="submit" class="btn">{{ "Save changes" if is_edit else "Add book" }}</button>
-                <a href="{{ url_for('books.book_detail', book_id=book.id) if is_edit else url_for('main.index') }}" class="btn btn-outline">Cancel</a>
+                <a href="{{ url_for('books.book_detail', book_id=book.id) if is_edit else url_for('clubs.club_detail', club_id=club.id) }}" class="btn btn-outline">Cancel</a>
             </div>
         </form>
     </div>

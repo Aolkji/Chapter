@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}{{ club.name }} · ChapterChat{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <a href="{{ url_for('main.index') }}" class="back-link">← Your clubs</a>
+
+        <div class="club-header">
+            <div>
+                <h1>{{ club.name }}</h1>
+                {% if club.description %}
+                    <p class="muted">{{ club.description }}</p>
+                {% endif %}
+            </div>
+            <a href="{{ url_for('books.add_book', club_id=club.id) }}" class="btn">Add a book</a>
+        </div>
+
+        <div class="club-layout">
+            <!-- Books -->
+            <div>
+                <div class="section-header">
+                    <h2>Books</h2>
+                    <span class="count">{{ club.books|length }} {{ "book" if club.books|length == 1 else "books" }}</span>
+                </div>
+
+                {% if club.books %}
+                    <div class="book-grid">
+                        {% for book in club.books %}
+                            <a href="{{ url_for('books.book_detail', book_id=book.id) }}" class="book-card">
+                                <div class="cover">
+                                    {% if book.cover_image %}
+                                        <img src="{{ book.cover_image }}" alt="Cover of {{ book.title }}">
+                                    {% else %}
+                                        <span class="cover-placeholder">{{ book.title[0] }}</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="book-info">
+                                    {% if book.genre %}
+                                        <span class="tag">{{ book.genre }}</span>
+                                    {% endif %}
+                                    <h3>{{ book.title }}</h3>
+                                    <p class="author">{{ book.author }}</p>
+
+                                    {% set avg = book.average_rating() %}
+                                    <div class="rating">
+                                        {% if avg %}
+                                            <span class="stars">
+                                                {% for i in range(1, 6) %}{{ "★" if i <= avg|round|int else "☆" }}{% endfor %}
+                                            </span>
+                                            <span class="muted">{{ avg }} ({{ book.reviews|length }})</span>
+                                        {% else %}
+                                            <span class="muted">No ratings yet</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <p class="meta muted">
+                                        💬 {{ book.discussions|length }}
+                                        {{ "comment" if book.discussions|length == 1 else "comments" }}
+                                    </p>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p class="empty-icon">📖</p>
+                        <h3>No books yet</h3>
+                        <p class="muted">Add the first book your club is reading.</p>
+                        <a href="{{ url_for('books.add_book', club_id=club.id) }}" class="btn">Add a book</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Members -->
+            <aside class="panel">
+                <h2>Members ({{ club.members|length }})</h2>
+                <ul class="member-list">
+                    {% for member in club.members %}
+                        <li>
+                            {{ member.user.username }}
+                            {% if member.role == "owner" %}<span class="tag">Owner</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </aside>
+        </div>
+
+        <!-- Invite link -->
+        <div class="invite-box">
+            <label for="invite-link">Invite link: any member can send this to invite someone</label>
+            <div class="join-row">
+                <input type="text" id="invite-link" value="{{ invite_link }}" readonly onclick="this.select()">
+                <button type="button" class="btn btn-outline"
+                        onclick="navigator.clipboard.writeText(document.getElementById('invite-link').value); this.textContent='Copied!';">
+                    Copy
+                </button>
+            </div>
+            <p class="muted small">Or share the code: <strong>{{ club.invite_code }}</strong></p>
+        </div>
+    </div>
+</section>
+{% endblock %}

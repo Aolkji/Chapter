@@ -498,3 +498,128 @@ button.btn {
     gap: 8px;
     font-weight: 500;
 }
+
+/* ---------- Clubs ---------- */
+.club-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.club-card {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.club-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(43, 36, 32, 0.08);
+}
+
+.club-card p {
+    margin: 4px 0 0;
+}
+
+.join-box,
+.invite-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-top: 28px;
+}
+
+.invite-box {
+    max-width: 480px;
+    margin: 40px 0 0;
+    padding: 14px 16px;
+    font-size: 0.9rem;
+    background: var(--accent-soft);
+    border-color: transparent;
+}
+
+.invite-box .join-row input,
+.invite-box .btn {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+}
+
+.join-box label,
+.invite-box label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.join-row {
+    display: flex;
+    gap: 10px;
+}
+
+.join-row input {
+    flex: 1;
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.small {
+    font-size: 0.85rem;
+    margin: 8px 0 0;
+}
+
+.club-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.club-header h1 {
+    font-size: 2.2rem;
+}
+
+.club-layout {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 28px;
+    align-items: start;
+}
+
+.member-list {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+}
+
+.member-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.member-list li:last-child {
+    border-bottom: none;
+}
+
+.form-card textarea {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    resize: vertical;
+}
+
+.join-actions {
+    justify-content: center;
+}

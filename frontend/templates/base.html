@@ -14,10 +14,8 @@
         <div class="container nav-inner">
             <a href="{{ url_for('main.index') }}" class="logo">Chapter<span>Chat</span></a>
             <ul class="nav-links">
-                <li><a href="{{ url_for('main.index') }}">Books</a></li>
-                <li><a href="#">Discussions</a></li>
-
                 {%if current_user.is_authenticated%}
+                    <li><a href="{{ url_for('main.index') }}">My clubs</a></li>
                     <li class="nav-user">Hi, {{ current_user.username }}</li>
                     <li><a href="{{ url_for('auth.logout') }}">Log out</a></li>
                 {%else%}

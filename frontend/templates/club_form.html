@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Create a club · ChapterChat{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container narrow">
+        <a href="{{ url_for('main.index') }}" class="back-link">← Back</a>
+
+        <h1>Create a club</h1>
+        <p class="muted">You'll get an invite link to share with your members.</p>
+
+        <form method="POST" action="{{ url_for('clubs.create_club') }}" class="form-card">
+            <label for="name">Club name <span class="required">*</span></label>
+            <input type="text" id="name" name="name" value="{{ name or '' }}" placeholder="e.g. Brooklyn Readers" required>
+
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="3" placeholder="What's your club about?">{{ description or '' }}</textarea>
+
+            <div class="form-actions">
+                <button type="submit" class="btn">Create club</button>
+                <a href="{{ url_for('main.index') }}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

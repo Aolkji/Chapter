@@ -5,7 +5,7 @@
 {% block content %}
 <section class="section">
     <div class="container">
-        <a href="{{ url_for('main.index') }}" class="back-link">← All books</a>
+        <a href="{{ url_for('clubs.club_detail', club_id=book.club.id) }}" class="back-link">← {{ book.club.name }}</a>
 
         <div class="book-detail">
             <div class="cover detail-cover">
@@ -35,9 +35,10 @@
                     {% endif %}
                 </div>
 
-                <p class="muted added-on">Added {{ book.created_at.strftime("%B %d, %Y") }}</p>
-                
-                {% if current_user.is_authenticated %}
+                <p class="muted added-on">
+                    Added {% if book.added_by %}by {{ book.added_by.username }} {% endif %}on {{ book.created_at.strftime("%B %d, %Y") }}
+                </p>
+
                 <div class="detail-actions">
                     <a href="{{ url_for('books.edit_book', book_id=book.id) }}" class="btn btn-outline">Edit</a>
                     <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}"
@@ -47,7 +48,6 @@
                 </div>
             </div>
         </div>
-        {% endif %}
 
 
         <!-- Placeholders for later phases -->

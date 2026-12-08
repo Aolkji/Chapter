@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime
 
 from flask_sqlalchemy import SQLAlchemy
@@ -19,6 +20,12 @@ class User(db.Model, UserMixin):
     # One user -> many reviews / discussion posts
     reviews = db.relationship("Review", back_populates="user", cascade="all, delete-orphan")
     discussions = db.relationship("Discussion", back_populates="user", cascade="all, delete-orphan")
+    memberships = db.relationship("ClubMember", back_populates="user", cascade="all, delete-orphan")
+
+    @property
+    def clubs(self):
+        # Every club this user belongs to
+        return [m.club for m in self.memberships]
 
     def set_password(self, password):
         # Store a hash, never the plain password
@@ -31,6 +38,60 @@ class User(db.Model, UserMixin):
         return f"<User {self.username}>"
 
 
+def make_invite_code():
+    # Short random code for invite links, e.g. "X7K2QPMA"
+    return secrets.token_urlsafe(6).upper().replace("-", "A").replace("_", "B")
+
+
+class Club(db.Model):
+    __tablename__ = "clubs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text)
+    invite_code = db.Column(db.String(20), unique=True, nullable=False, default=make_invite_code)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_by = db.relationship("User")
+
+    # One club -> many members / books
+    members = db.relationship("ClubMember", back_populates="club", cascade="all, delete-orphan")
+    books = db.relationship("Book", back_populates="club", cascade="all, delete-orphan")
+
+    def has_member(self, user):
+        # True if this user belongs to the club
+        if not user.is_authenticated:
+            return False
+        return any(m.user_id == user.id for m in self.members)
+
+    def __repr__(self):
+        return f"<Club {self.name}>"
+
+
+class ClubMember(db.Model):
+    """Links users to clubs (a user can be in many clubs, a club has many users)."""
+    __tablename__ = "club_members"
+
+    id = db.Column(db.Integer, primary_key=True)
+    role = db.Column(db.String(20), default="member")  # "owner" or "member"
+    joined_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    club_id = db.Column(db.Integer, db.ForeignKey("clubs.id"), nullable=False)
+
+    user = db.relationship("User", back_populates="memberships")
+    club = db.relationship("Club", back_populates="members")
+
+    # A user can only join the same club once
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "club_id", name="one_membership_per_club"),
+    )
+
+    def __repr__(self):
+        return f"<ClubMember user={self.user_id} club={self.club_id}>"
+
+
 class Book(db.Model):
     __tablename__ = "books"
 
@@ -40,6 +101,13 @@ class Book(db.Model):
     genre = db.Column(db.String(80))
     cover_image = db.Column(db.String(500))  # URL (e.g. from Google Books API)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Every book belongs to one club; only that club's members can see it
+    club_id = db.Column(db.Integer, db.ForeignKey("clubs.id"), nullable=False)
+    club = db.relationship("Club", back_populates="books")
+
+    added_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    added_by = db.relationship("User")
 
     # One book -> many reviews / discussion posts
     reviews = db.relationship("Review", back_populates="book", cascade="all, delete-orphan")

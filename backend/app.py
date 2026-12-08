@@ -7,6 +7,7 @@ from models import db, User
 from routes.main_routes import main
 from routes.books_routes import books
 from routes.auth_routes import auth
+from routes.club_routes import clubs
 
 # Load environment variables from .env file
 load_dotenv()
@@ -61,6 +62,7 @@ def create_app():
     app.register_blueprint(main)
     app.register_blueprint(books)
     app.register_blueprint(auth)
+    app.register_blueprint(clubs)
 
     return app
 
