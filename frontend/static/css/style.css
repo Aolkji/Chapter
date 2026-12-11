@@ -623,3 +623,118 @@ button.btn {
 .join-actions {
     justify-content: center;
 }
+
+/* ---------- Reviews ---------- */
+.review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    margin: 12px 0 20px;
+    background: var(--bg);
+    border-radius: var(--radius);
+}
+
+.review-form-title {
+    font-weight: 600;
+    margin: 0;
+}
+
+.review-form textarea {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    resize: vertical;
+}
+
+.review-form .btn {
+    align-self: flex-start;
+}
+
+/* Star picker: stars are listed 5 -> 1 and shown right-to-left,
+   so hovering or checking a star also lights up the ones before it */
+.star-picker {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.star-picker input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.star-picker label {
+    font-size: 1.8rem;
+    line-height: 1;
+    color: var(--border);
+    cursor: pointer;
+    transition: color 0.1s;
+}
+
+.star-picker input:checked ~ label,
+.star-picker label:hover,
+.star-picker label:hover ~ label {
+    color: var(--star);
+}
+
+.star-picker input:focus-visible + label {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.review-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.review {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+}
+
+.review p {
+    margin: 6px 0 0;
+}
+
+.review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.review-delete {
+    margin: 0 0 0 auto;
+}
+
+.link-button {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.link-button:hover {
+    color: #9b2c1f;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
