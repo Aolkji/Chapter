@@ -9,6 +9,7 @@ from routes.books_routes import books
 from routes.auth_routes import auth
 from routes.club_routes import clubs
 from routes.review_routes import reviews
+from routes.discussion_routes import discussions
 
 # Load environment variables from .env file
 load_dotenv()
@@ -65,6 +66,7 @@ def create_app():
     app.register_blueprint(auth)
     app.register_blueprint(clubs)
     app.register_blueprint(reviews)
+    app.register_blueprint(discussions)
     return app
 
 

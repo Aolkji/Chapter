@@ -118,6 +118,15 @@ class Book(db.Model):
             return None
         return round(sum(r.rating for r in self.reviews) / len(self.reviews), 1)
 
+    def discussion_groups(self):
+        """Top level discussion posts grouped by chapters: General at First Post, then Chapter 1, Chapter 2, etc.
+        Returns a list of(chapter ,[posts])"""
+        groups = {}
+        for post in self.discussions:
+            if post.parent_id is None:
+                groups.setdefault(post.chapter, []).append(post)
+        order = sorted(groups, key=lambda ch: (ch is not None, ch or 0))
+        return [(ch, sorted(groups[ch], key=lambda p: p.created_at)) for ch in order]
     def __repr__(self):
         return f"<Book {self.title}>"
 
@@ -154,6 +163,7 @@ class Discussion(db.Model):
 
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     book_id = db.Column(db.Integer, db.ForeignKey("books.id"), nullable=False)
+    chapter = db.Column(db.Integer, nullable=True)  # NULL = general discussion, otherwise chapter number
 
     # Self-referencing foreign key: NULL = top-level comment, otherwise a reply
     parent_id = db.Column(db.Integer, db.ForeignKey("discussions.id"), nullable=True)
@@ -165,6 +175,10 @@ class Discussion(db.Model):
         backref=db.backref("parent", remote_side=[id]),
         cascade="all, delete-orphan",
     )
+
+    def thread_size(self):
+        """Count this post and all its replies (and their replies, etc.)"""
+        return 1 + sum(reply.thread_size() for reply in self.replies)
 
     def __repr__(self):
         return f"<Discussion {self.id} parent={self.parent_id}>"

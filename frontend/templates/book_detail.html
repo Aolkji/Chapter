@@ -108,9 +108,77 @@
 
 
 
-            <div class="panel">
+                        <div class="panel" id="discussion">
                 <h2>Discussion</h2>
-                <p class="muted">Threaded discussions are coming in the MVP phase.</p>
+
+                {# One comment plus all its replies (calls itself for replies-of-replies) #}
+                {% macro render_post(post, depth=0) %}
+                    <div class="post" id="post-{{ post.id }}">
+                        <div class="post-head">
+                            <strong>{{ post.user.username }}</strong>
+                            <span class="muted">· {{ post.created_at.strftime("%b %d, %Y %I:%M %p") }}</span>
+                            {% if post.user_id == current_user.id %}
+                                <form method="POST" action="{{ url_for('discussions.delete_post', post_id=post.id) }}"
+                                      class="post-delete" onsubmit="return confirm('Delete this post and its replies?');">
+                                    <button type="submit" class="link-button">Delete</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                        <p class="post-body">{{ post.content }}</p>
+
+                        <details class="reply-box">
+                            <summary>Reply</summary>
+                            <form method="POST" action="{{ url_for('discussions.add_post', book_id=book.id) }}">
+                                <input type="hidden" name="parent_id" value="{{ post.id }}">
+                                <label for="reply-{{ post.id }}" class="visually-hidden">Your reply</label>
+                                <textarea id="reply-{{ post.id }}" name="content" rows="2" placeholder="Write a reply..." required></textarea>
+                                <button type="submit" class="btn btn-small-outline">Post reply</button>
+                            </form>
+                        </details>
+
+                        {% if post.replies %}
+                            <div class="replies {{ 'replies-flat' if depth >= 3 }}">
+                                {% for reply in post.replies|sort(attribute="created_at") %}
+                                    {{ render_post(reply, depth + 1) }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endmacro %}
+
+                <!-- Start a new thread -->
+                <form method="POST" action="{{ url_for('discussions.add_post', book_id=book.id) }}" class="review-form">
+                    <p class="review-form-title">Start a discussion</p>
+                    <div class="chapter-field">
+                        <label for="chapter">Chapter</label>
+                        <input type="number" id="chapter" name="chapter" min="1" placeholder="General">
+                        <span class="muted small">Leave blank to talk about the whole book.</span>
+                    </div>
+                    <label for="new-post" class="visually-hidden">Your comment</label>
+                    <textarea id="new-post" name="content" rows="3" placeholder="What's on your mind?" required></textarea>
+                    <button type="submit" class="btn">Post</button>
+                </form>
+
+                <!-- Threads grouped by chapter; click a chapter to open it -->
+                {% set open_ch = request.args.get("ch") %}
+                {% for chapter, posts in book.discussion_groups() %}
+                    {% set key = chapter|string if chapter is not none else "general" %}
+                    {% set total = namespace(n=0) %}
+                    {% for p in posts %}{% set total.n = total.n + p.thread_size() %}{% endfor %}
+                    <details class="chapter-group" {% if open_ch == key %}open{% endif %}>
+                        <summary>
+                            <span>{{ "General" if chapter is none else "Chapter " ~ chapter }}</span>
+                            <span class="muted">{{ total.n }} {{ "post" if total.n == 1 else "posts" }}</span>
+                        </summary>
+                        <div class="chapter-posts">
+                            {% for post in posts %}
+                                {{ render_post(post) }}
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% else %}
+                    <p class="muted">No discussions yet. Start one for the chapter your club is on!</p>
+                {% endfor %}
             </div>
         </div>
     </div>
