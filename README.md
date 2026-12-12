@@ -8,13 +8,13 @@ ChapterChat is built on the idea that book clubs shouldn't need to be online at 
 
 - **Private clubs**: create a book club and invite members with a link or code. Only members can see a club's books, reviews, and discussions; outsiders get a "Not Found" page even if they guess the URL.
 - **Books**: add, edit, and delete books (title, author, genre, cover image). Every book belongs to one club.
+- **Book search & covers**: search Google Books right from the add/edit form and click a result to fill in the title, author, genre, and cover. If the cover field is left blank, the app finds a cover automatically when the book is saved. If Google Books is unavailable (bad key or daily quota reached), it falls back to Open Library, which is free and needs no key.
 - **Reviews & Ratings**: rate a book 1–5 stars and leave a written review. One review per member per book (posting again updates it), and the book shows its average rating.
 - **Chapter Discussions**: threaded discussions organized by chapter, plus a General section for whole-book talk. Replies can be nested, stay in their chapter, and each chapter is collapsed by default so members who haven't reached it yet avoid spoilers.
 - **Users**: register, log in, and log out. Passwords are hashed, and adding, editing, or deleting anything requires an account.
 
 ### Planned (post-MVP)
 
-- Google Books API search to auto-fill title, author, genre, and cover image when adding a book
 - Search/filter a club's books by genre or rating
 - Expanded profile pages (reading history, review activity)
 - Deployment on Render
@@ -27,6 +27,11 @@ ChapterChat is built on the idea that book clubs shouldn't need to be online at 
 - Flask-SQLAlchemy (ORM for all database reads and writes)
 - Flask-Login (session management)
 - Werkzeug (password hashing)
+- Requests (calls to the book APIs)
+
+**External APIs**
+- Google Books API (book search and cover images)
+- Open Library Search + Covers API (fallback, no key required)
 
 **Database**
 - SQLite (development)
@@ -50,6 +55,8 @@ The project is split into a `backend/` folder (Flask app, models, and routes) an
 
 **Privacy:** every book, review, and discussion route first checks that the logged-in user is a member of the book's club. Non-members get a 404, so private clubs stay hidden.
 
+**Book covers:** `backend/google_books.py` handles all book lookups. It searches Google Books first (cleaning up the cover URLs to `https`), and if Google returns an error, it retries without the API key and then falls back to Open Library. The form talks to it through a small JSON endpoint, `/api/books/search?q=...`, and a lookup failure never crashes the app; the book is simply saved without a cover.
+
 **Threaded discussions:** comments are stored flat. The app groups top-level comments by chapter and renders each one with its replies recursively, so replies can nest several levels deep.
 
 ## Project Structure
@@ -59,6 +66,7 @@ Chapter/
 ├── backend/
 │   ├── app.py
 │   ├── models.py
+│   ├── google_books.py      # book search + covers (Google Books, Open Library fallback)
 │   └── routes/
 │       ├── main_routes.py
 │       ├── auth_routes.py
@@ -106,22 +114,30 @@ python backend/app.py                       # starts the dev server at http://12
 
 ```
 SECRET_KEY=your-secret-key-here
+GOOGLE_BOOKS_API_KEY=your-google-books-api-key
 ```
 
-Generate a key with `python -c "import secrets; print(secrets.token_hex(16))"`. `DATABASE_URL` is optional; without it, the app uses a local SQLite file in `instance/`. `.env` and `instance/` are gitignored; never commit them.
+Generate a key with `python -c "import secrets; print(secrets.token_hex(16))"`. `GOOGLE_BOOKS_API_KEY` is optional: get one from Google Cloud Console (enable the **Books API**, then create an API key). Without it, searches still work through Google's shared limit or Open Library. `DATABASE_URL` is optional; without it, the app uses a local SQLite file in `instance/`. `.env` and `instance/` are gitignored; never commit them.
 
 **Database:** all tables are created automatically the first time the app runs.
+
+**Troubleshooting (Windows):** if the app fails to start with `ImportError: DLL load failed ... An Application Control policy has blocked this file`, Windows Smart App Control is blocking SQLAlchemy's compiled extensions. Rename them so SQLAlchemy uses its pure-Python fallback (run from the project root):
+
+```
+Get-ChildItem venv\Lib\site-packages\sqlalchemy -Recurse -Filter *.pyd | Rename-Item -NewName { $_.Name + ".blocked" }
+```
 
 ### Try it out
 
 1. Sign up and create a club.
 2. Copy the club's invite link.
 3. Open an incognito window, sign up as a second user, and paste the link to join.
-4. Add a book, leave reviews from both accounts, and start a discussion in Chapter 1.
+4. Add a book: type a title in **Search Google Books**, click a result to fill in the form and cover, then save.
+5. Leave reviews from both accounts, and start a discussion in Chapter 1.
 
 ## Status
 
-The MVP is complete: user accounts, private clubs with invite links, full book CRUD, ratings and reviews, and chapter-based threaded discussions all work and are restricted to club members. Next up is the Google Books API integration and deployment.
+The MVP is complete: user accounts, private clubs with invite links, full book CRUD, ratings and reviews, and chapter-based threaded discussions all work and are restricted to club members. Book search and automatic cover images (Google Books with an Open Library fallback) are also done. Next up are search/filter for a club's books and deployment.
 
 ## Roadmap
 
@@ -131,7 +147,8 @@ The MVP is complete: user accounts, private clubs with invite links, full book C
 | Prototype | User authentication (register, login, sessions) | ✅ Done |
 | Pilot | Private clubs with invites; ratings & reviews | ✅ Done |
 | MVP | Chapter-based threaded discussions | ✅ Done |
-| MDP | Google Books API, search/filter, deployment, testing | 🔜 Next |
+| MDP | Google Books API search & covers | ✅ Done |
+| MDP | Search/filter, deployment, testing | 🔜 Next |
 
 ## Author
 
