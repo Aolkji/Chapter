@@ -1,7 +1,8 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify
 from flask_login import login_required, current_user
 
 from models import db, Book
+from google_books import search_books, find_cover
 from routes.club_routes import get_member_club_or_404
 
 books = Blueprint("books", __name__)
@@ -48,6 +49,10 @@ def add_book(club_id):
             # Re-show the form with what they already typed
             return render_template("book_form.html", book=data, club=club, mode="add")
 
+        # No cover pasted/picked? Try to grab one from Google Books
+        if not data["cover_image"]:
+            data["cover_image"] = find_cover(data["title"], data["author"])
+
         book = Book(**data, club=club, added_by=current_user)
         db.session.add(book)
         db.session.commit()
@@ -81,6 +86,9 @@ def edit_book(book_id):
             data["id"] = book.id
             return render_template("book_form.html", book=data, club=book.club, mode="edit")
 
+        if not data["cover_image"]:
+            data["cover_image"] = find_cover(data["title"], data["author"])
+
         for field, value in data.items():
             setattr(book, field, value)
         db.session.commit()
@@ -89,6 +97,14 @@ def edit_book(book_id):
         return redirect(url_for("books.book_detail", book_id=book.id))
 
     return render_template("book_form.html", book=book, club=book.club, mode="edit")
+
+
+# SEARCH: used by the book form to look up books + covers on Google Books
+@books.route("/api/books/search")
+@login_required
+def search_google_books():
+    query = request.args.get("q", "").strip()
+    return jsonify(search_books(query))
 
 
 # DELETE: POST only, so a link click or page visit can't delete a book

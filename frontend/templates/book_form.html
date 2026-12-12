@@ -16,6 +16,15 @@
               action="{{ url_for('books.edit_book', book_id=book.id) if is_edit else url_for('books.add_book', club_id=club.id) }}"
               class="form-card">
 
+            <div class="gb-search">
+                <label for="gb-query">Search Google Books</label>
+                <div class="gb-row">
+                    <input type="text" id="gb-query" placeholder="Title, author, or ISBN">
+                    <button type="button" id="gb-btn" class="btn btn-outline">Search</button>
+                </div>
+                <div id="gb-results" class="gb-results"></div>
+            </div>
+
             <label for="title">Title <span class="required">*</span></label>
             <input type="text" id="title" name="title" value="{{ book.title or '' }}" required>
 
@@ -26,7 +35,8 @@
             <input type="text" id="genre" name="genre" value="{{ book.genre or '' }}" placeholder="e.g. Fantasy, Mystery">
 
             <label for="cover_image">Cover image URL</label>
-            <input type="url" id="cover_image" name="cover_image" value="{{ book.cover_image or '' }}" placeholder="https://...">
+            <input type="url" id="cover_image" name="cover_image" value="{{ book.cover_image or '' }}" placeholder="Leave blank to auto-find a cover">
+            <img id="cover-preview" class="cover-preview" {% if book.cover_image %}src="{{ book.cover_image }}"{% endif %} alt="Cover preview" {% if not book.cover_image %}hidden{% endif %}>
 
             <div class="form-actions">
                 <button type="submit" class="btn">{{ "Save changes" if is_edit else "Add book" }}</button>
@@ -35,4 +45,70 @@
         </form>
     </div>
 </section>
+<style>
+    .gb-row { display: flex; gap: .5rem; }
+    .gb-row input { flex: 1; }
+    .gb-results { display: flex; flex-direction: column; gap: .4rem; margin: .5rem 0 1rem; }
+    .gb-result { display: flex; gap: .6rem; align-items: center; text-align: left; padding: .4rem;
+                 border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; }
+    .gb-result:hover { border-color: #888; }
+    .gb-result img, .gb-result .gb-noimg { width: 40px; height: 60px; object-fit: cover; background: #eee; flex-shrink: 0; }
+    .cover-preview[hidden] { display: none; }
+    .cover-preview { display: block; max-width: 120px; margin: .5rem 0 1rem; border-radius: 4px; }
+</style>
+<script>
+(function () {
+    const q = document.getElementById("gb-query");
+    const btn = document.getElementById("gb-btn");
+    const box = document.getElementById("gb-results");
+    const coverInput = document.getElementById("cover_image");
+    const preview = document.getElementById("cover-preview");
+
+    function showPreview(url) {
+        if (url) { preview.src = url; preview.hidden = false; }
+        else { preview.removeAttribute("src"); preview.hidden = true; }
+    }
+    coverInput.addEventListener("input", () => showPreview(coverInput.value.trim()));
+
+    async function runSearch() {
+        const term = q.value.trim();
+        if (!term) return;
+        box.textContent = "Searching...";
+        try {
+            const res = await fetch("{{ url_for('books.search_google_books') }}?q=" + encodeURIComponent(term));
+            const books = await res.json();
+            if (!res.ok) { box.textContent = "Search error: " + (books.error || res.status); return; }
+            box.innerHTML = "";
+            if (!books.length) { box.textContent = "No results."; return; }
+            books.forEach(b => {
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "gb-result";
+                const img = b.cover_image ? document.createElement("img") : document.createElement("div");
+                if (b.cover_image) img.src = b.cover_image; else img.className = "gb-noimg";
+                const text = document.createElement("div");
+                text.innerHTML = "<strong></strong><br><small></small>";
+                text.querySelector("strong").textContent = b.title;
+                text.querySelector("small").textContent = b.author || "Unknown author";
+                item.append(img, text);
+                item.addEventListener("click", () => {
+                    document.getElementById("title").value = b.title;
+                    document.getElementById("author").value = b.author;
+                    if (b.genre) document.getElementById("genre").value = b.genre;
+                    coverInput.value = b.cover_image || "";
+                    showPreview(b.cover_image);
+                    box.innerHTML = "";
+                });
+                box.appendChild(item);
+            });
+        } catch (e) {
+            box.textContent = "Search failed. You can still fill the form in by hand.";
+        }
+    }
+
+    btn.addEventListener("click", runSearch);
+    // Enter in the search box searches instead of submitting the whole form
+    q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); runSearch(); } });
+})();
+</script>
 {% endblock %}
